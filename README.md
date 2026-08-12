@@ -1,91 +1,131 @@
 # Clearing
 
-Clearing is a professional React Native stock-market simulator built with Expo. Every local account starts with **$1,000,000.00** in simulated funds and can monitor, buy, hold, and sell 20 stocks supplied by the bundled mock market server.
+Clearing is an educational stock-market simulator built with React Native and Expo. Each local account begins with $1,000,000.00 in simulated cash and can monitor, buy, hold, and sell 20 stocks using prices from the bundled mock market service.
 
-The supported targets are iOS and Android. Web is intentionally excluded because local account persistence relies on the native Expo SQLite and SecureStore implementations.
+The application is intended for simulation and demonstration only. It does not use real-time exchange data, execute real trades, or provide financial advice.
 
-The project targets **Expo SDK 54** and runs in the SDK 54 release of Expo Go on iPhone.
+## Features
 
-## Architecture
+- Local sign-up, login, session restoration, and account isolation
+- A fixed 20-symbol market watchlist with buy and sell quotes
+- Foreground quote polling every 200 ms, subject to server response time
+- One year of historical prices with daily, weekly, and monthly chart slices
+- Whole-share buy and sell orders with buying-power and ownership validation
+- Persistent cash balances, holdings, average cost, and cost basis
+- An activity ledger showing up to the 50 most recent execution prices, quantities, and totals
+- Wallet, activity, account, stock-detail, and order-ticket screens
+- Automatic light and dark appearance through the device color scheme
 
-- **Provider pattern:** `AuthProvider`, `MarketProvider`, and `PortfolioProvider` isolate session, real-time feed, and portfolio state.
-- **SQLite persistence:** users, holdings, balances, and an immutable trade ledger persist on-device and are scoped by user ID.
-- **Secure sessions:** native session IDs use Expo SecureStore. Passwords are salted and SHA-256 hashed before SQLite storage.
-- **Atomic trading:** cash, holdings, average cost, and ledger records update in one exclusive database transaction.
-- **Cent-based accounting:** all stored money uses integer cents; live quotes are rounded once at execution.
-- **Real-time feed:** all 20 symbols are polled on a 200 ms cadence while the app is active, targeting five quote refreshes per second. Actual completed refreshes depend on local server latency.
+The monitored symbols are `JPM`, `WMT`, `IBM`, `JNJ`, `CVX`, `PEP`, `MCD`, `CAT`, `HON`, `ABT`, `PFE`, `BAC`, `WFC`, `ADM`, `NEE`, `DUK`, `UNP`, `HPQ`, `MO`, and `TRV`.
 
-## Monitored Stocks
+## Tech Stack
 
-`JPM`, `WMT`, `IBM`, `JNJ`, `CVX`, `PEP`, `MCD`, `CAT`, `HON`, `ABT`, `PFE`, `BAC`, `WFC`, `ADM`, `NEE`, `DUK`, `UNP`, `HPQ`, `MO`, and `TRV`.
+- Expo SDK 54, React Native 0.81, React 19, and TypeScript
+- Expo Router for stack, tab, and form-sheet navigation
+- Expo SQLite for local users, balances, holdings, and trades
+- Expo SecureStore for the active native session identifier
+- Expo Crypto for salted password hashing
+- React Context providers for authentication, market, and portfolio state
+- React Native SVG for historical price charts
+- Flask, pandas, and NumPy for the bundled mock market API
+- Jest for domain tests
 
-All 20 symbols exist in `resources/mock-stock-data-server/sample-stocks.zip`.
+## Project Structure
 
-## Run the mock server
-
-The supplied archive is gzip-compressed despite its `.zip` extension. The original Makefile's `tar xf` command handles it correctly.
-
-```sh
-cd resources/mock-stock-data-server
-make run
+```text
+src/
+|-- app/             Expo Router screens and route layouts
+|-- components/      Reusable market, chart, and empty-state UI
+|-- constants/       The monitored stock catalog and logo mappings
+|-- domain/          Quote, trading, and history transformations
+|-- providers/       Authentication, market-feed, and portfolio state
+|-- services/        SQLite persistence and mock API client
+|-- theme/           Light and dark color tokens
+`-- utils/           Display formatting helpers
+resources/
+`-- mock-stock-data-server/  Flask service and bundled historical CSV archive
 ```
 
-Without Docker:
+### Implementation Notes
+
+- Money is stored as integer cents. A live quote is rounded once before a trade is recorded.
+- Cash, holdings, cost basis, and the trade ledger are updated in one exclusive SQLite transaction.
+- Passwords are salted and SHA-256 hashed before being stored in the local database.
+- Quote requests for all 20 symbols run together. Stale responses cannot overwrite a newer completed poll.
+- Polling pauses while the app is in the background and resumes when it becomes active.
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js and npm
+- An iOS simulator, Android emulator, or physical device with an Expo SDK 54-compatible Expo Go client
+- Python 3 for the local market service, or Docker and Make for the containerized alternative
+
+### Install Dependencies
+
+From the repository root:
 
 ```sh
-cd resources/mock-stock-data-server
-tar xf sample-stocks.zip
+npm ci
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-python app.py
+python -m pip install -r resources/mock-stock-data-server/requirements.txt
 ```
 
-The server listens on `http://localhost:5062` when started through `npm run server`. The app server uses port `8082` to avoid common local port conflicts.
-
-## Configure a device
-
-Copy `.env.example` to `.env` and set `EXPO_PUBLIC_STOCK_API_URL` to an address the device can reach:
-
-- iOS simulator: `http://localhost:5062`
-- Android emulator: `http://10.0.2.2:5062`
-- Physical device: `http://<your-computer-LAN-IP>:5062`
-
-## Run the app
+### Configure the Market URL
 
 ```sh
-npm install
+cp .env.example .env
+```
+
+Set `EXPO_PUBLIC_STOCK_API_URL` to the address that the selected target can reach. The `npm run server` command uses port `5062`.
+
+| Target | Value |
+| --- | --- |
+| iOS simulator | `http://localhost:5062` |
+| Android emulator | `http://10.0.2.2:5062` |
+| Physical device | `http://<COMPUTER_LAN_IP>:5062` |
+
+Restart Expo after changing the environment file. A physical device must be on the same network as the development computer and able to reach both Metro and the market service.
+
+### Run the App
+
+Start the mock market service:
+
+```sh
 npm run server
-# In another terminal:
+```
+
+In a second terminal, start Expo on port `8082`:
+
+```sh
 npm start
 ```
 
-Then press `i` for iOS, `a` for Android, or scan the Expo Go QR code.
+Press `i` for iOS, press `a` for Android, or scan the Expo Go QR code. To clear Metro's cache, use `npm start -- --clear`.
 
-For a physical iPhone, keep the Mac and iPhone on the same Wi-Fi network and use:
+The mock server can instead run in Docker:
 
 ```sh
-npm start -- --clear
+make -C resources/mock-stock-data-server run
 ```
 
-Expo Go must be able to reach both the Metro URL shown in the terminal and the `EXPO_PUBLIC_STOCK_API_URL` configured with your Mac's LAN IP.
+Both server options expose the API on port `5062`. The Python service can read `sample-stocks.zip` directly; manual extraction is not required.
 
-## Verify
+## Usage
+
+1. Create a local account or sign in to an existing one.
+2. Open a row in the Market tab to inspect its live quote and price history.
+3. Choose Buy or Sell, enter a whole number of shares, and submit the order.
+4. Review open positions and buying power in Wallet.
+5. Reconcile completed orders in Activity.
+6. Use Account to inspect connection status or log out.
+
+## Quality Checks
 
 ```sh
 npm test -- --runInBand
 npm run typecheck
 npm run lint
 ```
-
-## Audit walkthrough
-
-1. Sign up and confirm the wallet starts at `$1,000,000.00`.
-2. Verify the Market tab lists exactly 20 symbols and displays `LIVE` ticks.
-3. Open a symbol to view one year of history in daily, weekly, and monthly slices.
-4. Buy 100 shares and verify exact cash, wallet quantity, and Activity ledger values.
-5. Repeat with four additional stocks.
-6. Use `Sell all shares` for each position and confirm positions disappear and proceeds return to cash.
-7. Log out, create another account, and confirm the new account has isolated holdings and a fresh `$1,000,000.00` balance.
-
-This app is an educational simulation and does not provide real market data or financial advice.
