@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Clearing",
+    "slug": "clearing-stock-market",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "clearing",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.reboot01.clearing"
+    },
+    "android": {
+      "package": "com.reboot01.clearing",
+      "predictiveBackGestureEnabled": true,
+      "adaptiveIcon": {
+        "backgroundColor": "#1688C2"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1688C2",
+          "dark": {
+            "backgroundColor": "#101B24"
+          }
+        }
+      ],
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
